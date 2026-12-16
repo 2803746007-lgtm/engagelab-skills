@@ -1,0 +1,262 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>旅程示例 · 培训报名后的资料跟进</title>
+  <style id="journey-style">
+    .ma-journey {
+      --ma-ink: #072641;
+      --ma-accent: #4f47e5;
+      --ma-rule: #dbe3ee;
+      container: ma-journey / inline-size;
+      box-sizing: border-box;
+      max-width: 1440px;
+      margin-inline: auto;
+      padding: clamp(12px, 1.4vw, 20px);
+      background: white;
+      color: var(--ma-ink);
+      font: 16px/1.55 "PingFang SC", "Microsoft YaHei", sans-serif;
+      text-align: left;
+    }
+    .ma-journey * { box-sizing: border-box; }
+    .ma-journey :is(h2, h3, p, dl, dt, dd) { margin: 0; color: inherit; }
+    .ma-journey .ma-map-heading {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+    .ma-journey .ma-map-heading p { font-size: 15px; font-weight: 650; color: var(--ma-accent); }
+    .ma-journey .ma-map-heading h2 { font-size: clamp(22px, 2.3cqi, 32px); line-height: 1.35; }
+    .ma-journey .ma-expand {
+      flex: none;
+      padding: 0 14px;
+      min-height: 44px;
+      border: 1px solid currentColor;
+      border-radius: 6px;
+      color: var(--ma-accent);
+      background: white;
+      cursor: pointer;
+      font: inherit;
+      font-weight: 600;
+    }
+    .ma-journey .ma-expand:hover { background: #f3f4ff; }
+    .ma-journey :focus-visible { outline: 3px solid var(--ma-accent); outline-offset: 3px; }
+    .ma-journey .ma-layout {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) clamp(280px, 27cqi, 380px);
+      gap: 2cqi;
+      align-items: start;
+    }
+    .ma-journey .ma-map { min-width: 0; }
+    .ma-journey .ma-map:only-child { grid-column: 1 / -1; }
+    .ma-journey .ma-canvas { overflow-x: auto; border: 1px solid var(--ma-rule); }
+    .ma-journey .map-svg {
+      display: block;
+      width: min(100%, var(--native), clamp(730px, 68cqi, 852px));
+      min-width: min(730px, var(--native));
+      max-width: none;
+      height: auto;
+      margin-inline: auto;
+      text-anchor: middle;
+      font-family: inherit;
+    }
+    .ma-journey .ma-scroll-note { font-size: 14px; color: #405770; margin-top: 6px; }
+    .ma-journey [data-kind] > rect { fill: var(--node-fill); stroke: var(--node-line); stroke-width: 1.6; }
+    .ma-journey [data-kind="start"] { --node-fill: #e4f5eb; --node-line: #478065; }
+    .ma-journey [data-kind="end"] { --node-fill: #e9edf0; --node-line: #65737e; }
+    .ma-journey [data-kind="condition"] { --node-fill: #f2ebfa; --node-line: #8564a0; }
+    .ma-journey :is([data-kind="wait-event"], [data-kind="wait-duration"]) { --node-fill: #fff2d8; --node-line: #a87627; }
+    .ma-journey [data-kind="send-window"] { --node-fill: #fff0e7; --node-line: #b06e42; }
+    .ma-journey [data-kind="ab"] { --node-fill: #fbe8f2; --node-line: #ac5c89; }
+    .ma-journey [data-kind="app-card"] { --node-fill: #e5efff; --node-line: #5380ba; }
+    .ma-journey [data-kind="app-notice"] { --node-fill: #e7eafd; --node-line: #666bb4; }
+    .ma-journey :is([data-kind="email"], [data-kind="touch"]) { --node-fill: #dff4f2; --node-line: #3b897f; }
+    .ma-journey [data-kind="webhook"] { --node-fill: #f1f2da; --node-line: #7f8739; }
+    .ma-journey [data-kind="handoff"] { --node-fill: #f2f4f3; --node-line: #708279; }
+    .ma-journey [data-kind="handoff"] > rect { stroke-dasharray: 5 3; }
+    .ma-journey .node-label { fill: var(--ma-ink); font-size: 25px; font-weight: 650; }
+    .ma-journey .node-detail { fill: #25415b; font-size: 21px; }
+    .ma-journey .edge-label { fill: #294d61; font-size: 21px; font-weight: 600; }
+    .ma-journey .edge-exit { fill: #405770; font-size: 20px; }
+
+    .ma-journey .config-panel { font-size: clamp(16px, 1.35cqi, 18px); overflow-wrap: anywhere; }
+    .ma-journey .config-panel h3 { font-size: 1.25em; line-height: 1.5; }
+    .ma-journey .ma-config > div { padding: 12px 0; border-top: 1px solid var(--ma-rule); }
+    .ma-journey .ma-config { margin-top: 10px; }
+    .ma-journey .ma-config dt { font-weight: 650; }
+    .ma-journey .ma-config dd { margin-top: 3px; color: #405770; }
+    .ma-journey[data-expanded="true"] .ma-layout { display: block; }
+    .ma-journey[data-expanded="true"] .map-svg { width: var(--native); }
+    .ma-journey[data-expanded="true"] .config-panel { margin-top: 20px; }
+    .ma-journey[data-expanded="true"] .ma-config { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
+    @media screen and (max-height: 760px) {
+      .ma-journey .map-svg { width: min(100%, var(--native), clamp(730px, 107dvh, 810px)); }
+    }
+    @container ma-journey (max-width: 1040px) {
+      .ma-journey .ma-layout { display: block; }
+      .ma-journey .config-panel { margin-top: 18px; }
+      .ma-journey .ma-config { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+    }
+    @container ma-journey (max-width: 730px) {
+      .ma-journey .ma-config, .ma-journey[data-expanded="true"] .ma-config { display: block; }
+      .ma-journey .ma-expand { padding-inline: 10px; }
+    }
+    @media print {
+      .ma-journey .ma-expand, .ma-journey .ma-scroll-note { display: none; }
+      .ma-journey .ma-layout { display: block; }
+      .ma-journey .ma-canvas { overflow: visible; }
+      .ma-journey .map-svg, .ma-journey[data-expanded="true"] .map-svg { width: 100%; min-width: 0; }
+      .ma-journey .ma-map, .ma-journey .config-panel { break-inside: avoid; }
+    }
+  </style>
+</head>
+<body>
+  <!-- 嵌入时样式和脚本各保留一份。复制 article 时统一替换 ma-training- 前缀，包括箭头和无障碍引用。 -->
+  <article class="ma-journey" id="ma-training-journey" aria-labelledby="ma-training-heading">
+    <div class="ma-map-heading">
+      <div>
+        <p>旅程示例 · Email</p>
+        <h2 id="ma-training-heading">培训报名后的资料跟进</h2>
+      </div>
+      <button type="button" class="ma-expand" aria-expanded="false" aria-controls="ma-training-map" hidden>展开全图</button>
+    </div>
+    <div class="ma-layout">
+      <div class="ma-map">
+        <div class="ma-canvas" id="ma-training-map" role="region" tabindex="0" aria-label="培训跟进流程图，窄屏可横向滚动">
+          <svg class="map-svg" xmlns="http://www.w3.org/2000/svg" width="1000" height="680" style="--native:1000px" viewBox="0 0 1000 680" role="img" aria-labelledby="ma-training-title" aria-describedby="ma-training-desc">
+            <title id="ma-training-title">培训报名后的两次邮件触达示例</title>
+            <desc id="ma-training-desc">仅向邮件许可有效的已报名学员发送确认邮件。进入等待节点后，若在 24 小时内收到领取学习资料的记录，再核对许可，仍有效才发送进阶指南。任一次许可无效或未知均不发送并退出。超时未收到记录则停止本轮跟进。</desc>
+            <defs>
+              <marker id="ma-training-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto">
+                <path d="M0 0L10 5L0 10Z" fill="#567588"/>
+              </marker>
+            </defs>
+            <g fill="none" stroke="#567588" stroke-width="2" stroke-linejoin="round" marker-end="url(#ma-training-arrow)">
+              <path data-from="start" data-to="consent" d="M500 79V109"/>
+              <path data-from="consent" data-to="confirmation" d="M500 177V207"/>
+              <path data-from="consent" data-to="end" d="M330 144H52V647H328"/>
+              <path data-from="confirmation" data-to="claim" d="M500 275V305"/>
+              <path data-from="claim" data-to="recheck" d="M500 373V403"/>
+              <path data-from="claim" data-to="end" d="M670 340H948V634H672"/>
+              <path data-from="recheck" data-to="guide" d="M500 471V501"/>
+              <path data-from="recheck" data-to="end" d="M330 438H116V620H328"/>
+              <path data-from="guide" data-to="end" d="M500 569V599"/>
+            </g>
+            <g class="edge-label" text-anchor="start">
+              <text x="518" y="201">已授权</text>
+              <text x="518" y="397">收到领取记录</text>
+              <text x="518" y="495">仍有效</text>
+            </g>
+            <g class="edge-label">
+              <text x="191" y="131">未授权或未知</text>
+              <text x="809" y="327">超时未收到记录</text>
+              <text x="223" y="425">失效或未知</text>
+            </g>
+            <g class="edge-exit">
+              <text x="191" y="171">不发确认邮件</text>
+              <text x="809" y="367">停止本轮跟进</text>
+              <text x="223" y="465">不发进阶指南</text>
+            </g>
+            <g data-node="start" data-kind="start">
+              <rect x="330" y="13" width="340" height="66" rx="18"/>
+              <text class="node-label" x="500" y="40">开始</text>
+              <text class="node-detail" x="500" y="67">已报名培训的学员分群</text>
+            </g>
+            <g data-node="consent" data-kind="condition">
+              <rect x="330" y="111" width="340" height="66" rx="10"/>
+              <text class="node-label" x="500" y="138">条件分支</text>
+              <text class="node-detail" x="500" y="165">邮件许可有效</text>
+            </g>
+            <g data-node="confirmation" data-kind="email">
+              <rect x="330" y="209" width="340" height="66" rx="10"/>
+              <text class="node-label" x="500" y="236">Email</text>
+              <text class="node-detail" x="500" y="263">发送报名确认邮件</text>
+            </g>
+            <g data-node="claim" data-kind="wait-event">
+              <rect x="330" y="307" width="340" height="66" rx="10"/>
+              <text class="node-label" x="500" y="334">等待事件</text>
+              <text class="node-detail" x="500" y="361">24 小时内「领取学习资料」</text>
+            </g>
+            <g data-node="recheck" data-kind="condition">
+              <rect x="330" y="405" width="340" height="66" rx="10"/>
+              <text class="node-label" x="500" y="432">条件分支</text>
+              <text class="node-detail" x="500" y="459">邮件许可仍有效</text>
+            </g>
+            <g data-node="guide" data-kind="email">
+              <rect x="330" y="503" width="340" height="66" rx="10"/>
+              <text class="node-label" x="500" y="530">Email</text>
+              <text class="node-detail" x="500" y="557">发送进阶指南</text>
+            </g>
+            <g data-node="end" data-kind="end">
+              <rect x="330" y="601" width="340" height="66" rx="18"/>
+              <text class="node-label" x="500" y="628">结束</text>
+              <text class="node-detail" x="500" y="655">本轮不再发送邮件</text>
+            </g>
+          </svg>
+        </div>
+        <p class="ma-scroll-note" hidden>左右滑动或使用方向键查看两侧的退出路径。</p>
+      </div>
+      <aside class="config-panel" aria-labelledby="ma-training-config">
+        <h3 id="ma-training-config">关键配置</h3>
+        <dl class="ma-config">
+          <div>
+            <dt>报名分群</dt>
+            <dd>按本场培训的报名成功记录圈选学员。</dd>
+          </div>
+          <div>
+            <dt>每次发信前核对许可</dt>
+            <dd>以最新邮件许可为准。未授权、已撤回或状态未知时，均不发送并退出。</dd>
+          </div>
+          <div>
+            <dt>领取记录</dt>
+            <dd>进入等待后，只看该学员在本场培训的领取记录。24 小时内未收到记录就停止跟进，不能据此断定学员未领取。</dd>
+          </div>
+        </dl>
+      </aside>
+    </div>
+  </article>
+  <script id="journey-script">
+    (() => {
+      document.querySelectorAll('.ma-journey').forEach(journey => {
+        const button = journey.querySelector('.ma-expand');
+        const layout = journey.querySelector('.ma-layout');
+        const canvas = journey.querySelector('.ma-canvas');
+        const svg = canvas.querySelector('.map-svg');
+        const start = svg.querySelector('[data-kind="start"] rect');
+        const note = journey.querySelector('.ma-scroll-note');
+
+        function syncMap() {
+          if (!canvas.clientWidth) return;
+          const scrollable = canvas.scrollWidth > canvas.clientWidth;
+          note.hidden = !scrollable;
+          if (scrollable) {
+            // 以 SVG 的绘图坐标定位入口，避免外层投屏缩放影响滚动距离。
+            const box = start.getBBox();
+            const view = svg.viewBox.baseVal;
+            const ratio = (box.x + box.width / 2 - view.x) / view.width;
+            canvas.scrollLeft = ratio * svg.clientWidth - canvas.clientWidth / 2;
+          }
+          const expanded = journey.dataset.expanded === 'true';
+          const dual = journey.querySelector('.config-panel') && layout.clientWidth > 1040;
+          button.textContent = expanded ? (dual ? '恢复双栏' : '收起全图') : '展开全图';
+        }
+
+        button.hidden = false;
+        button.addEventListener('click', () => {
+          const expanded = journey.dataset.expanded !== 'true';
+          journey.dataset.expanded = String(expanded);
+          button.setAttribute('aria-expanded', String(expanded));
+          syncMap();
+        });
+        // 弹窗首次显示、投屏尺寸变化时重新计算可见区域。
+        const observer = new ResizeObserver(syncMap);
+        observer.observe(canvas);
+        observer.observe(svg);
+      });
+    })();
+  </script>
+</body>
+</html>

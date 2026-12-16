@@ -1,0 +1,4 @@
+interface:
+  display_name: "MA 客户解决方案"
+  short_description: "筛选运营场景，逐步审核旅程与配置，制作可供客户会后阅读的长页方案"
+  default_prompt: "使用 $engagelab-ma-proposal，根据客户资料制作一份会后阅读的 MA 方案。先归纳已有信息，只追问影响方案方向的缺项，已确认的步骤直接跳过。"

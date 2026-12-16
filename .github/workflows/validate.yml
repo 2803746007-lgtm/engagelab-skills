@@ -1,0 +1,23 @@
+name: Check skills
+
+"on":
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+      - name: Install YAML parser for validation
+        run: "python3 -m pip install --only-binary=:all: PyYAML==6.0.3"
+      - name: Validate skills, links and offline templates
+        run: python3 scripts/validate.py
